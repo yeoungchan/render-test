@@ -134,7 +134,7 @@ el('back').onclick = () => {
 el('readCard').onclick = async () => {
   if (!await refresh() || el('payment').hidden) return;
   el('reader').hidden = false;
-  el('terminalStatus').textContent = '카드 삽입 대기';
+  el('terminalStatus').textContent = '카드 입력 대기';
   el('readCard').hidden = true;
   el('reader').focus();
 };
