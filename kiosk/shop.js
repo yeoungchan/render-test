@@ -10,7 +10,7 @@ if (document.fullscreenEnabled && !matchMedia('(display-mode: standalone)').matc
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      el('notice').textContent = '화면을 확대할 수 없습니다. Chrome에서 테이블오더 앱을 설치해 주세요.';
+      el('notice').textContent = '화면을 확대할 수 없습니다. Chrome에서 스마트 오더 앱을 설치해 주세요.';
     }
   };
 }

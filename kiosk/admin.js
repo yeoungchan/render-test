@@ -32,7 +32,7 @@ editor.onsubmit=async e=>{
   e.preventDefault();if(pending)return;
   const products=Array.from(rows.children,r=>({id:r.dataset.id,category:r.querySelector('[name=category]').value.trim(),image:r.dataset.image,name:r.querySelector('[name=name]').value.trim(),price:Number(r.querySelector('[name=price]').value)}));
   editor.inert=true;
-  try{const r=await fetch('/api/products',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({products,revision})});const data=await r.json();if(!r.ok)throw Error(data.error);revision=data.revision;statusText.textContent='저장했습니다. 키오스크에 10초 이내에 반영됩니다.'}
+  try{const r=await fetch('/api/products',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({products,revision})});const data=await r.json();if(!r.ok)throw Error(data.error);revision=data.revision;statusText.textContent='저장했습니다. 스마트 오더에 10초 이내에 반영됩니다.'}
   catch(e){statusText.textContent=e.message}finally{editor.inert=false}
 };
 (async()=>{try{const r=await fetch('/api/products');if(!r.ok)throw Error();const data=await r.json();revision=data.revision;data.products.forEach(add);editor.hidden=false}catch{statusText.textContent='상품을 불러올 수 없습니다. 새로고침해 주세요.'}})();
