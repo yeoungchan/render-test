@@ -121,8 +121,9 @@ el('checkout').onclick = async () => {
   el('ordering').hidden = true;
   el('payment').hidden = false;
   el('reader').hidden = true;
-  el('payTitle').textContent = '카드 결제';
-  el('readCard').textContent = '카드 읽기 →';
+  el('orderDetails').open = false;
+  el('terminalStatus').textContent = '결제 대기';
+  el('readCard').textContent = '카드 읽기';
   el('payTitle').focus();
 };
 el('back').onclick = showMenu;
@@ -132,8 +133,8 @@ el('readCard').onclick = async () => {
   }
   if (!await refresh() || el('payment').hidden) return;
   el('reader').hidden = false;
-  el('payTitle').textContent = '카드 읽기';
-  el('readCard').textContent = '메뉴판으로 돌아가기';
+  el('terminalStatus').textContent = '카드 입력 대기';
+  el('readCard').textContent = '처음으로';
   el('payTitle').focus();
 };
 refresh();
