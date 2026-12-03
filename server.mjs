@@ -1,4 +1,5 @@
 import {createAuto} from './complaint-auto.mjs';
+import {initialProducts,validCatalog} from './kiosk/catalog.mjs';
 import {createSheets,sheetAccess,SHEET_URL} from './complaint-sheets.mjs';
 import {inspectNaverTransport} from './naver-diagnostics.mjs';
 import {credentialVault,normalizeConnection,withNaver,listNaver,readNaver,safeMailError} from './naver-mail.mjs';
@@ -32,6 +33,29 @@ function json(res,status,data,headers={}){res.writeHead(status,{'Content-Type':'
 async function body(req){let s='';for await(const part of req){s+=part;if(Buffer.byteLength(s)>5000000){const e=Error('요청이 너무 큽니다.');e.status=413;throw e}}try{return JSON.parse(s)}catch{const e=Error('JSON 형식 오류');e.status=400;throw e}}
 export const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
  try{const url=new URL(req.url,'http://localhost');const path=url.pathname;
+ const kioskOwner=process.env.KIOSK_ADMIN_ID||process.env.BOOTSTRAP_USER_ID||email;
+ if(path==='/kiosk'||path.startsWith('/kiosk/')){
+   if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'지원하지 않는 요청입니다.'});
+   const files={'/kiosk':'index.html','/kiosk/':'index.html','/kiosk/admin':'admin.html','/kiosk/shop.js':'shop.js','/kiosk/admin.js':'admin.js','/kiosk/style.css':'style.css','/kiosk/coffee.jpg':'coffee.jpg','/kiosk/croissant.jpg':'croissant.jpg','/kiosk/tea.jpg':'tea.jpg'};
+   let file=files[path];
+   if(!file)return json(res,404,{error:'없는 페이지입니다.'});
+   if(file==='admin.html'){
+     const user=session(req);
+     if(!user)file='../login.html';
+     else if(user!==kioskOwner)return json(res,403,{error:'상품 관리 계정으로 로그인해 주세요.'});
+   }
+   const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg'};
+   const bytes=await readFile(new URL('./kiosk/'+file,import.meta.url));
+   res.writeHead(200,{'Content-Type':types[file.split('.').pop()],'Cache-Control':'no-cache, private'});
+   return res.end(req.method==='HEAD'?undefined:bytes);
+ }
+ if(path==='/api/products'&&req.method==='GET'){
+   if(!await ensureStore())return json(res,503,{error:'상품 저장소에 연결할 수 없습니다.'});
+   const raw=url.searchParams.get('revision');
+   const data=await store.catalogRead(raw&&/^\d{1,10}$/.test(raw)?Number(raw):-1);
+   if(!data){res.writeHead(204,{'Cache-Control':'no-store'});return res.end()}
+   return json(res,200,{revision:data.revision,products:data.products??initialProducts});
+ }
  if(path==='/healthz'){return json(res,200,{ok:true})}
  if(path.startsWith('/api/')){
  if(!enabled)return json(res,200,{enabled:false});
@@ -43,6 +67,14 @@ export const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-
  const v=await body(req);const correct=!existingUsers&&typeof v.password==='string'&&v.password.length<=512&&timingSafeEqual(scryptSync(v.password,secret,64),passwordHash);const loginOwner=existingUsers?await store.authenticate(v.email,v.password):(correct&&typeof v.email==='string'&&v.email.trim().toLowerCase()===email?email:null);if(!loginOwner)return json(res,401,{error:'이메일 또는 비밀번호를 확인하세요.'});attempts.delete(ip);const data=Buffer.from(JSON.stringify({email:loginOwner,exp:now+604800000})).toString('base64url');return json(res,200,{ok:true},{'Set-Cookie':cookie(data+'.'+sign(data))})}
  if(path==='/api/logout'&&req.method==='POST')return json(res,200,{ok:true},{'Set-Cookie':cookie('',0)});
  if(!session(req))return json(res,401,{error:'로그인이 필요합니다.'});
+ if(path==='/api/products'&&req.method==='PUT'){
+   if(session(req)!==kioskOwner)return json(res,403,{error:'상품 관리 권한이 필요합니다.'});
+   const {products,revision}=await body(req);
+   if(!validCatalog(products)||!Number.isSafeInteger(revision)||revision<0)return json(res,400,{error:'상품명, 사진과 가격을 확인해 주세요.'});
+   if(!await ensureStore())return json(res,503,{error:'상품 저장소에 연결할 수 없습니다.'});
+   if(!await store.catalogSave(products,revision))return json(res,409,{error:'다른 창에서 상품을 변경했습니다. 새로고침 후 다시 수정해 주세요.'});
+   return json(res,200,{revision:revision+1});
+ }
  if(path.startsWith('/api/complaints/')){const owner=session(req);const configured=sheetAccess(owner);if(path==='/api/complaints/status'&&req.method==='GET')return json(res,200,{configured,...(configured?{url:SHEET_URL}:{})});if(!configured)return json(res,409,{error:'Google 시트 연결 설정이 아직 완료되지 않았습니다. 관리자에게 Google 서비스 계정 연결을 요청하세요.'});if(!await ensureStore())return json(res,503,{error:'저장소 연결 실패'});try{if(path==='/api/complaints/automation'&&req.method==='GET')return json(res,200,await automation.status());if(path==='/api/complaints/automation'&&req.method==='POST'){const v=await body(req);if(typeof v.enabled!=='boolean')return json(res,400,{error:'설정 값 오류'});return json(res,200,await automation.configure(v.enabled))}if(path==='/api/complaints/automation/run'&&req.method==='POST'){automation.run();return json(res,202,{ok:true})}if(path==='/api/complaints/check'&&req.method==='GET'){await complaintSheets.inspect();return json(res,200,{ok:true,url:SHEET_URL})}if(path==='/api/complaints/import'&&req.method==='POST'){const v=await body(req);const result=await store.withComplaintLock(()=>complaintSheets.write(v.rows));return json(res,200,result)}}catch(error){const status=error.response?.status;if(status) return json(res,502,{error:'Google 시트 접근에 실패했습니다. 서비스 계정의 편집 권한과 Sheets API 활성화를 확인하세요.'});return json(res,error.status||400,{error:error.status?error.message:'Google 연결 또는 시트 양식을 확인하세요. 등록에 실패했습니다.'})}return json(res,404,{error:'없는 민원 API입니다.'})}
  if(path.startsWith('/api/naver/')){const owner=session(req);if(!await ensureStore())return json(res,503,{error:'서버 저장소에 연결할 수 없습니다.'});
  if(path==='/api/naver/connection'&&req.method==='GET'){const config=await store.mailConnection(owner);return json(res,200,{connected:!!config,email:config?.email})}

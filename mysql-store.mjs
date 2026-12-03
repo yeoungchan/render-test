@@ -25,7 +25,26 @@ export async function createStore(url,owner,{env=process.env,poolFactory=mysql.c
  try{await pool.query(schema);await pool.query(accountSchema);await pool.query(`CREATE TABLE IF NOT EXISTS morning_complaint_auto (owner VARCHAR(254) PRIMARY KEY, payload JSON NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);await pool.query(`CREATE TABLE IF NOT EXISTS morning_naver_connections (owner VARCHAR(254) NOT NULL PRIMARY KEY, email VARCHAR(254) NOT NULL, encrypted_secret TEXT NOT NULL, updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
  if(env.BOOTSTRAP_USER_ID&&env.BOOTSTRAP_PASSWORD_HASH){if(env.BOOTSTRAP_USER_ID.length>254||!/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(env.BOOTSTRAP_PASSWORD_HASH))throw Error('Invalid bootstrap account configuration');await pool.execute('INSERT INTO morning_accounts(user_id, password_hash) VALUES (?, ?) ON DUPLICATE KEY UPDATE user_id = user_id',[env.BOOTSTRAP_USER_ID,env.BOOTSTRAP_PASSWORD_HASH]);}
 if(owner!==null)await pool.execute('INSERT INTO morning_state(owner) VALUES (?) ON DUPLICATE KEY UPDATE owner = owner',[owner]);}catch(error){await pool.end();throw error}
+ let catalogReady;
+ function prepareCatalog(){
+   if(!catalogReady) catalogReady=pool.query('CREATE TABLE IF NOT EXISTS swipepay_catalog (id TINYINT PRIMARY KEY, revision INT UNSIGNED NOT NULL, products JSON NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4')
+     .then(()=>pool.query('INSERT IGNORE INTO swipepay_catalog(id, revision) VALUES (1,0)'))
+     .catch(error=>{catalogReady=null;throw error});
+   return catalogReady;
+ }
  return {
+ async catalogRead(knownRevision){
+   await prepareCatalog();
+   const [rows]=await pool.execute('SELECT revision, products FROM swipepay_catalog WHERE id=1 AND revision <> ?',[knownRevision]);
+   if(!rows.length)return null;
+   const {revision,products}=rows[0];
+   return {revision,products:typeof products==='string'?JSON.parse(products):products};
+ },
+ async catalogSave(products,revision){
+   await prepareCatalog();
+   const [result]=await pool.execute('UPDATE swipepay_catalog SET products=?, revision=revision+1 WHERE id=1 AND revision=?',[JSON.stringify(products),revision]);
+   return result.affectedRows===1;
+ },
  async autoRead(owner){const [rows]=await pool.execute('SELECT payload FROM morning_complaint_auto WHERE owner = ?',[owner]);return rows[0]?(typeof rows[0].payload==='string'?JSON.parse(rows[0].payload):rows[0].payload):null},
  async autoSave(owner,state){await pool.execute('INSERT INTO morning_complaint_auto(owner,payload) VALUES (?,?) ON DUPLICATE KEY UPDATE payload = ?',[owner,JSON.stringify(state),JSON.stringify(state)])},
  async read(account=owner){await pool.execute('INSERT INTO morning_state(owner) VALUES (?) ON DUPLICATE KEY UPDATE owner = owner',[account]);const [rows]=await pool.execute('SELECT payload, revision, updated_at FROM morning_state WHERE owner = ?',[account]);const row=rows[0];if(!row)throw Error('Account state is missing.');return {...row,payload:typeof row.payload==='string'?JSON.parse(row.payload):row.payload}},
