@@ -17,7 +17,8 @@ function draw() {
     button.onclick=()=>{selected=p.id;draw();el('products').querySelector('[aria-pressed=true]').focus()};
     return button;
   }));
-  el('selection').textContent=product?product.name+' · '+won(product.price):catalog.length?'상품 1개를 선택해 주세요.':'등록된 상품이 없습니다.';
+  el('selection').textContent=product?product.name:catalog.length?'상품을 선택해 주세요.':'등록된 상품이 없습니다.';
+  el('total').textContent=won(product?.price??0);
   el('next').disabled=!product;
   if(product){el('item').textContent=product.name;el('amount').textContent=won(product.price);el('preview').hidden=!product.image;if(product.image)el('preview').src=product.image}
   else {selected=null;el('menu').hidden=false;el('payment').hidden=true}
@@ -39,7 +40,17 @@ el('next').onclick=async()=>{
   if(!await refresh()||!before)return;
   const current=catalog.find(p=>p.id===selected);
   if(!current||current.price!==before.price||current.name!==before.name){el('notice').textContent='상품 정보가 변경되었습니다. 다시 확인해 주세요.';return}
-  el('menu').hidden=true;el('payment').hidden=false;el('payment').querySelector('h1').focus();
+  el('reader').hidden=true;
+  el('readCard').textContent='카드 읽기 →';
+  el('payTitle').textContent='카드 결제';
+  el('menu').hidden=true;el('payment').hidden=false;el('payTitle').focus();
+};
+el('readCard').onclick=()=>{
+  if(!el('reader').hidden){
+    selected=null;draw();el('products').querySelector('button')?.focus();return;
+  }
+  el('reader').hidden=false;el('payTitle').textContent='카드 읽기';
+  el('readCard').textContent='상품 선택으로';el('payTitle').focus();
 };
 el('back').onclick=()=>{el('payment').hidden=true;el('menu').hidden=false;el('next').focus();refresh()};
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);

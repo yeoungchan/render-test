@@ -1,1 +1,35 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SwipePay · 키오스크</title><link rel="stylesheet" href="/kiosk/style.css"><header><div><strong class="brand">SwipePay</strong><span>키오스크 · 심사용</span></div></header><main><section id="menu"><h1>상품을 선택해 주세요</h1><div class="grid" id="products"></div><div class="bar"><strong id="selection">상품을 불러오는 중입니다.</strong><button class="primary" id="next" disabled>결제 화면 보기 →</button></div></section><section class="pay" id="payment" hidden><h1 tabindex="-1">결제 화면</h1><div class="panel"><div class="row"><div><small>선택 상품 · 1개</small><h2 id="item"></h2></div><img id="preview" alt=""></div><hr><div class="row"><b>결제 금액</b><span class="amount" id="amount"></span></div></div><p>심사용 미리보기입니다. 실제 결제는 진행되지 않습니다.</p><button class="secondary" id="back">← 상품 선택으로</button></section><p class="notice" role="status" id="notice"></p></main><script src="/kiosk/shop.js"></script></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SwipePay · 키오스크</title>
+  <link rel="stylesheet" href="/kiosk/style.css">
+</head>
+<body class="kiosk">
+<header><div><strong class="brand"><i aria-hidden="true"></i>SwipePay</strong><span>키오스크</span></div></header>
+<main>
+  <section id="menu">
+    <h1>상품 선택</h1>
+    <div class="grid" id="products" aria-label="상품 목록"></div>
+    <div class="bar">
+      <div><small>선택 상품</small><strong id="selection">상품을 불러오는 중입니다.</strong></div>
+      <div class="total"><small>합계</small><b id="total">0원</b></div>
+      <button class="primary" id="next" disabled>결제하기 <span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+  <section class="pay" id="payment" hidden>
+    <button class="backlink" id="back">← 상품 선택</button>
+    <h1 tabindex="-1" id="payTitle">카드 결제</h1>
+    <div class="ticket">
+      <div class="sum"><small>결제 금액</small><strong id="amount"></strong></div>
+      <div class="lineitem"><img id="preview" alt=""><div><small>선택 상품 · 1개</small><b id="item"></b></div></div>
+      <dl><dt>결제 수단</dt><dd>카드</dd><dt>할부 개월</dt><dd>일시불</dd></dl>
+      <div id="reader" hidden><span class="cardicon" aria-hidden="true"></span><div><b>카드 읽기 대기</b><small>실제 결제는 진행되지 않습니다.</small></div></div>
+      <button class="primary" id="readCard">카드 읽기 <span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+  <p class="notice" role="status" id="notice"></p>
+</main>
+<script src="/kiosk/shop.js"></script>
+</body></html>
