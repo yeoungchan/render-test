@@ -1,57 +1,141 @@
 const el = id => document.getElementById(id);
-const won = value => value.toLocaleString('ko-KR')+'원';
-let catalog = [], selected, revision = -1, loading;
-function draw() {
-  const product = catalog.find(p=>p.id===selected);
-  el('products').replaceChildren(...catalog.map(p=>{
-    const button = document.createElement('button');
-    button.className='card';
-    button.setAttribute('aria-pressed', String(p.id===selected));
-    button.innerHTML='<div class="caption"><b></b><span></span></div>';
-    const photo=document.createElement(p.image?'img':'span');
-    photo.className='photo'+(p.image?'':' blank');
-    if(p.image){photo.src=p.image;photo.alt=''}else photo.textContent='사진 준비 중';
-    button.prepend(photo);
-    button.querySelector('b').textContent=p.name;
-    button.querySelector('.caption span').textContent=won(p.price);
-    button.onclick=()=>{selected=p.id;draw();el('products').querySelector('[aria-pressed=true]').focus()};
+const won = value => value.toLocaleString('ko-KR') + '원';
+const cart = new Map();
+let catalog = [], revision = -1, loading;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function change(id, delta) {
+  const qty = Math.min(99, (cart.get(id) || 0) + delta);
+  if (qty > 0) cart.set(id, qty);
+  else cart.delete(id);
+  renderCart();
+}
+function drawMenu() {
+  el('products').replaceChildren(...catalog.map(p => {
+    const button = element('button', undefined, 'tile');
+    button.dataset.id = p.id;
+    button.setAttribute('aria-label', p.name + ' ' + won(p.price) + ' 담기');
+    const photo = p.image ? element('img') : element('span', '사진 준비 중', 'placeholder');
+    if (p.image) {photo.src = p.image; photo.alt = '';}
+    const info = element('span', undefined, 'tile-info');
+    info.append(element('b', p.name), element('strong', won(p.price)));
+    button.append(photo, info, element('span', '+', 'plus'));
+    button.onclick = () => change(p.id, 1);
     return button;
   }));
-  el('selection').textContent=product?product.name:catalog.length?'상품을 선택해 주세요.':'등록된 상품이 없습니다.';
-  el('total').textContent=won(product?.price??0);
-  el('next').disabled=!product;
-  if(product){el('item').textContent=product.name;el('amount').textContent=won(product.price);el('preview').hidden=!product.image;if(product.image)el('preview').src=product.image}
-  else {selected=null;el('menu').hidden=false;el('payment').hidden=true}
+  el('menuCount').textContent = catalog.length + '개 메뉴';
+  el('emptyMenu').hidden = catalog.length > 0;
+  el('emptyMenu').textContent = '등록된 메뉴가 없습니다.';
 }
-async function refresh(){
-  if(loading)return loading;
-  loading=(async()=>{
-    try{
-      const r=await fetch('/api/products?revision='+revision,{cache:'no-store'});
-      if(!r.ok)throw Error();
-      if(r.status!==204){const data=await r.json();catalog=data.products;revision=data.revision;draw()}
-      el('notice').textContent='';return true;
-    }catch{el('notice').textContent='상품 정보를 불러올 수 없습니다. 연결을 확인해 주세요.';return false}
-  })();
-  try{return await loading}finally{loading=null}
-}
-el('next').onclick=async()=>{
-  const before=catalog.find(p=>p.id===selected);
-  if(!await refresh()||!before)return;
-  const current=catalog.find(p=>p.id===selected);
-  if(!current||current.price!==before.price||current.name!==before.name){el('notice').textContent='상품 정보가 변경되었습니다. 다시 확인해 주세요.';return}
-  el('reader').hidden=true;
-  el('readCard').textContent='카드 읽기 →';
-  el('payTitle').textContent='카드 결제';
-  el('menu').hidden=true;el('payment').hidden=false;el('payTitle').focus();
-};
-el('readCard').onclick=()=>{
-  if(!el('reader').hidden){
-    selected=null;draw();el('products').querySelector('button')?.focus();return;
+function renderCart() {
+  const active = document.activeElement;
+  const focusKey = active?.dataset.step;
+  const lines = [], receipt = [];
+  let count = 0, total = 0;
+  for (const p of catalog) {
+    const qty = cart.get(p.id);
+    if (!qty) continue;
+    count += qty;
+    const subtotal = p.price * qty;
+    total += subtotal;
+    const row = element('div', undefined, 'basket-row');
+    const top = element('div', undefined, 'basket-top');
+    top.append(element('b', p.name), element('strong', won(subtotal)));
+    const controls = element('div', undefined, 'controls');
+    for (const delta of [-1, 1]) {
+      const button = element('button', delta < 0 ? '−' : '+');
+      button.setAttribute('aria-label', p.name + (delta < 0 ? ' 수량 줄이기' : ' 수량 늘리기'));
+      button.dataset.step = p.id + ':' + delta;
+      button.disabled = delta > 0 && qty === 99;
+      button.onclick = () => change(p.id, delta);
+      if (delta > 0) controls.append(element('span', qty));
+      controls.append(button);
+    }
+    row.append(top, controls);
+    lines.push(row);
+    const line = element('div', undefined, 'receipt-line');
+    line.append(element('span', p.name + ' × ' + qty), element('b', won(subtotal)));
+    receipt.push(line);
   }
-  el('reader').hidden=false;el('payTitle').textContent='카드 읽기';
-  el('readCard').textContent='상품 선택으로';el('payTitle').focus();
+  el('lines').replaceChildren(...lines);
+  el('receipt').replaceChildren(...receipt);
+  for (const tile of el('products').children) {
+    const qty = cart.get(tile.dataset.id) || 0;
+    tile.classList.toggle('chosen', qty > 0);
+    tile.lastElementChild.textContent = qty || '+';
+    tile.disabled = qty === 99;
+  }
+  if (focusKey) el('lines').querySelector('[data-step="'+focusKey+'"]')?.focus();
+  el('empty').hidden = count > 0;
+  el('checkout').disabled = !count;
+  el('count').textContent = count + '개';
+  el('total').textContent = el('amount').textContent = won(total);
+  el('openCart').textContent = '담은 메뉴 ' + count + '개 보기 · ' + won(total);
+}
+function showMenu() {
+  el('payment').hidden = true;
+  el('ordering').hidden = false;
+  el('ordering').classList.remove('cart-open');
+  el('menuTitle').focus();
+}
+async function refresh() {
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      const r = await fetch('/api/products?revision=' + revision, {cache:'no-store'});
+      if (!r.ok) throw Error();
+      if (r.status === 204) return true;
+      const data = await r.json();
+      const changed = catalog.some(p => {
+        if (!cart.has(p.id)) return false;
+        const next = data.products.find(n => n.id === p.id);
+        return !next || next.price !== p.price || next.name !== p.name;
+      });
+      catalog = data.products;
+      revision = data.revision;
+      for (const id of cart.keys()) if (!catalog.some(p => p.id === id)) cart.delete(id);
+      drawMenu();
+      renderCart();
+      if (changed) {
+        showMenu();
+        el('notice').textContent = '담은 메뉴가 변경되었습니다. 수량과 금액을 확인해 주세요.';
+      }
+      return !changed;
+    } catch {
+      el('notice').textContent = '메뉴를 불러올 수 없습니다. 연결을 확인해 주세요.';
+      return false;
+    }
+  })();
+  try {return await loading;} finally {loading = null;}
+}
+el('openCart').onclick = () => {el('ordering').classList.add('cart-open');el('basketTitle').focus();};
+el('closeCart').onclick = showMenu;
+el('checkout').onclick = async () => {
+  el('notice').textContent = '';
+  if (!await refresh() || !cart.size) return;
+  el('ordering').hidden = true;
+  el('payment').hidden = false;
+  el('reader').hidden = true;
+  el('payTitle').textContent = '카드 결제';
+  el('readCard').textContent = '카드 읽기 →';
+  el('payTitle').focus();
 };
-el('back').onclick=()=>{el('payment').hidden=true;el('menu').hidden=false;el('next').focus();refresh()};
-refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+el('back').onclick = showMenu;
+el('readCard').onclick = async () => {
+  if (!el('reader').hidden) {
+    cart.clear();renderCart();showMenu();return;
+  }
+  if (!await refresh() || el('payment').hidden) return;
+  el('reader').hidden = false;
+  el('payTitle').textContent = '카드 읽기';
+  el('readCard').textContent = '메뉴판으로 돌아가기';
+  el('payTitle').focus();
+};
+refresh();
+setInterval(() => {if (!document.hidden) refresh();}, 10000);
+document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
