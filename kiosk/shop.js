@@ -123,19 +123,20 @@ el('checkout').onclick = async () => {
   el('reader').hidden = true;
   el('orderDetails').open = false;
   el('terminalStatus').textContent = '결제 대기';
-  el('readCard').textContent = '카드 읽기';
+  el('readCard').hidden = false;
   el('payTitle').focus();
 };
-el('back').onclick = showMenu;
+el('back').onclick = () => {
+  showMenu();
+  el('ordering').classList.add('cart-open');
+  el('basketTitle').focus();
+};
 el('readCard').onclick = async () => {
-  if (!el('reader').hidden) {
-    cart.clear();renderCart();showMenu();return;
-  }
   if (!await refresh() || el('payment').hidden) return;
   el('reader').hidden = false;
-  el('terminalStatus').textContent = '카드 입력 대기';
-  el('readCard').textContent = '처음으로';
-  el('payTitle').focus();
+  el('terminalStatus').textContent = '카드 삽입 대기';
+  el('readCard').hidden = true;
+  el('reader').focus();
 };
 refresh();
 setInterval(() => {if (!document.hidden) refresh();}, 10000);
