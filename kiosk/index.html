@@ -4,9 +4,13 @@
 <header><div><strong class="brand"><i aria-hidden="true"></i>SwipePay</strong><span>테이블오더</span></div></header>
 <main>
 <section id="ordering" class="workspace">
-  <section id="menu" aria-labelledby="menuTitle"><div class="section-head"><h1 id="menuTitle" tabindex="-1">전체 메뉴</h1><span id="menuCount"></span></div><div id="products" class="tiles"></div><p id="emptyMenu">메뉴를 불러오는 중입니다.</p></section>
+  <section id="menu" aria-labelledby="menuTitle">
+    <nav id="categories" aria-label="메뉴 분류"></nav>
+    <div class="section-head"><h1 id="menuTitle" tabindex="-1">전체 메뉴</h1><span id="menuCount"></span></div>
+    <div id="products" class="tiles"></div><p id="emptyMenu">메뉴를 불러오는 중입니다.</p>
+  </section>
   <aside id="basket" aria-labelledby="basketTitle"><div class="section-head"><h2 id="basketTitle" tabindex="-1">담은 메뉴</h2><button class="close-cart" id="closeCart">닫기</button></div><div id="lines"></div><p class="empty" id="empty">메뉴 사진을 눌러 담아 주세요.</p>
-  <footer><div class="total-line"><span>합계 <small id="count"></small></span><b id="total">0원</b></div><button id="checkout" class="action" disabled>결제 화면으로 →</button></footer></aside>
+  <footer><div class="total-line"><span>주문 금액 <small id="count"></small></span><b id="total">0원</b></div><button id="checkout" class="action" disabled>결제하기</button></footer></aside>
   <button class="mobile-cart action" id="openCart">담은 메뉴 보기 · 0원</button>
 </section>
 <section id="payment" hidden>

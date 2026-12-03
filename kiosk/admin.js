@@ -3,8 +3,8 @@ let revision, pending=0;
 function lock(){editor.querySelector('[type=submit],.primary').disabled=pending>0}
 function add(item){
   const row=document.createElement('fieldset');
-  row.innerHTML='<legend>판매 상품</legend><img alt="상품 미리보기"><label>상품명<input name="name" maxlength="64" required></label><label>가격 (원)<input name="price" type="number" min="1" max="99999999" step="1" required></label><label>상품 사진<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="secondary">목록에서 제거</button>';
-  row.dataset.id=item.id;row.dataset.image=item.image;
+  row.innerHTML='<legend>판매 상품</legend><img alt="상품 미리보기"><label>상품명<input name="name" maxlength="64" required></label><label>메뉴 분류<input name="category" maxlength="20" placeholder="예: 음료"></label><label>가격 (원)<input name="price" type="number" min="1" max="99999999" step="1" required></label><label>상품 사진<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="secondary">목록에서 제거</button>';
+  row.querySelector('[name=category]').value=item.category||'';row.dataset.id=item.id;row.dataset.image=item.image;
   const img=row.querySelector('img');
   img.hidden=!item.image;if(item.image)img.src=item.image;
   row.querySelector('[name=name]').value=item.name;
@@ -30,7 +30,7 @@ function add(item){
 document.getElementById('add').onclick=()=>{if(rows.children.length>=40){statusText.textContent='최대 40개까지 등록할 수 있습니다.';return}add({id:crypto.randomUUID(),name:'',price:'',image:''});rows.lastChild.querySelector('input').focus()};
 editor.onsubmit=async e=>{
   e.preventDefault();if(pending)return;
-  const products=Array.from(rows.children,r=>({id:r.dataset.id,image:r.dataset.image,name:r.querySelector('[name=name]').value.trim(),price:Number(r.querySelector('[name=price]').value)}));
+  const products=Array.from(rows.children,r=>({id:r.dataset.id,category:r.querySelector('[name=category]').value.trim(),image:r.dataset.image,name:r.querySelector('[name=name]').value.trim(),price:Number(r.querySelector('[name=price]').value)}));
   editor.inert=true;
   try{const r=await fetch('/api/products',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({products,revision})});const data=await r.json();if(!r.ok)throw Error(data.error);revision=data.revision;statusText.textContent='저장했습니다. 키오스크에 10초 이내에 반영됩니다.'}
   catch(e){statusText.textContent=e.message}finally{editor.inert=false}

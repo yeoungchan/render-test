@@ -2,6 +2,7 @@ const el = id => document.getElementById(id);
 const won = value => value.toLocaleString('ko-KR') + '원';
 const cart = new Map();
 let catalog = [], revision = -1, loading;
+let currentCategory = '';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -16,7 +17,23 @@ function change(id, delta) {
   renderCart();
 }
 function drawMenu() {
-  el('products').replaceChildren(...catalog.map(p => {
+  const groupOf = p => p.category?.trim() || '기타';
+  const groups = [...new Set(catalog.map(groupOf))];
+  if (!groups.includes(currentCategory)) currentCategory = '';
+  el('categories').replaceChildren(...['', ...groups].map(group => {
+    const tab = element('button', group || '전체');
+    tab.setAttribute('aria-pressed', String(group === currentCategory));
+    tab.onclick = () => {
+      currentCategory = group;
+      drawMenu();
+      renderCart();
+      el('categories').querySelector('[aria-pressed=true]').focus();
+    };
+    return tab;
+  }));
+  const visible = catalog.filter(p => !currentCategory || groupOf(p) === currentCategory);
+  el('menuTitle').textContent = currentCategory || '전체 메뉴';
+  el('products').replaceChildren(...visible.map(p => {
     const button = element('button', undefined, 'tile');
     button.dataset.id = p.id;
     button.setAttribute('aria-label', p.name + ' ' + won(p.price) + ' 담기');
@@ -28,7 +45,7 @@ function drawMenu() {
     button.onclick = () => change(p.id, 1);
     return button;
   }));
-  el('menuCount').textContent = catalog.length + '개 메뉴';
+  el('menuCount').textContent = visible.length + '개';
   el('emptyMenu').hidden = catalog.length > 0;
   el('emptyMenu').textContent = '등록된 메뉴가 없습니다.';
 }
@@ -46,6 +63,12 @@ function renderCart() {
     const row = element('div', undefined, 'basket-row');
     const top = element('div', undefined, 'basket-top');
     top.append(element('b', p.name), element('strong', won(subtotal)));
+    if (p.image) {
+      const thumb = element('img');
+      thumb.src = p.image;
+      thumb.alt = '';
+      row.append(thumb);
+    }
     const controls = element('div', undefined, 'controls');
     for (const delta of [-1, 1]) {
       const button = element('button', delta < 0 ? '−' : '+');
