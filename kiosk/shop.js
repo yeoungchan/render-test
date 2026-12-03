@@ -3,14 +3,14 @@ const screenButton = el('fullscreen');
 if (document.fullscreenEnabled && !matchMedia('(display-mode: standalone)').matches) {
   screenButton.hidden = false;
   document.addEventListener('fullscreenchange', () => {
-    screenButton.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
+    screenButton.textContent = document.fullscreenElement ? '원래 크기로' : '화면 확대';
   });
   screenButton.onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      el('notice').textContent = '전체화면을 열 수 없습니다. Chrome에서 테이블오더 앱을 설치해 주세요.';
+      el('notice').textContent = '화면을 확대할 수 없습니다. Chrome에서 테이블오더 앱을 설치해 주세요.';
     }
   };
 }
