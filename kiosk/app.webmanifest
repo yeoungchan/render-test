@@ -1,0 +1,15 @@
+{
+  "id": "/kiosk/",
+  "start_url": "/kiosk/",
+  "scope": "/kiosk/",
+  "lang": "ko",
+  "name": "SwipePay 테이블오더",
+  "short_name": "테이블오더",
+  "display": "standalone",
+  "theme_color": "#102b50",
+  "background_color": "#ffffff",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

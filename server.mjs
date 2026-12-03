@@ -36,7 +36,7 @@ export const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-
  const kioskOwner=process.env.KIOSK_ADMIN_ID||process.env.BOOTSTRAP_USER_ID||email;
  if(path==='/kiosk'||path.startsWith('/kiosk/')){
    if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'지원하지 않는 요청입니다.'});
-   const files={'/kiosk':'index.html','/kiosk/':'index.html','/kiosk/admin':'admin.html','/kiosk/shop.js':'shop.js','/kiosk/admin.js':'admin.js','/kiosk/style.css':'style.css','/kiosk/coffee.jpg':'coffee.jpg','/kiosk/croissant.jpg':'croissant.jpg','/kiosk/tea.jpg':'tea.jpg'};
+   const files={'/kiosk':'index.html','/kiosk/':'index.html','/kiosk/admin':'admin.html','/kiosk/shop.js':'shop.js','/kiosk/admin.js':'admin.js','/kiosk/style.css':'style.css','/kiosk/coffee.jpg':'coffee.jpg','/kiosk/croissant.jpg':'croissant.jpg','/kiosk/tea.jpg':'tea.jpg','/kiosk/app.webmanifest':'app.webmanifest','/kiosk/icon-192.png':'icon-192.png','/kiosk/icon-512.png':'icon-512.png'};
    let file=files[path];
    if(!file)return json(res,404,{error:'없는 페이지입니다.'});
    if(file==='admin.html'){
@@ -44,7 +44,7 @@ export const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-
      if(!user)file='../login.html';
      else if(user!==kioskOwner)return json(res,403,{error:'상품 관리 계정으로 로그인해 주세요.'});
    }
-   const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg'};
+   const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',jpg:'image/jpeg',png:'image/png',webmanifest:'application/manifest+json'};
    const bytes=await readFile(new URL('./kiosk/'+file,import.meta.url));
    res.writeHead(200,{'Content-Type':types[file.split('.').pop()],'Cache-Control':'no-cache, private'});
    return res.end(req.method==='HEAD'?undefined:bytes);

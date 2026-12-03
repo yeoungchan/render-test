@@ -1,4 +1,19 @@
 const el = id => document.getElementById(id);
+const screenButton = el('fullscreen');
+if (document.fullscreenEnabled && !matchMedia('(display-mode: standalone)').matches) {
+  screenButton.hidden = false;
+  document.addEventListener('fullscreenchange', () => {
+    screenButton.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
+  });
+  screenButton.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      el('notice').textContent = '전체화면을 열 수 없습니다. Chrome에서 테이블오더 앱을 설치해 주세요.';
+    }
+  };
+}
 const won = value => value.toLocaleString('ko-KR') + '원';
 const cart = new Map();
 let catalog = [], revision = -1, loading;
