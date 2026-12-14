@@ -26,25 +26,32 @@ body.kiosk{
 .kiosk h1 {margin:0 0 18px;font-size:24px;letter-spacing:-.04em}
 #menuTitle {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .workspace {padding-bottom:calc(235px + env(safe-area-inset-bottom))}
-#categories {display:flex;overflow:auto;gap:10px;border-bottom:1px solid #cdd8e5;margin-bottom:22px}
-#categories button {flex:none;padding:0 20px;min-height:54px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#54657b;font-size:16px}
-#categories [aria-pressed=true] {color:var(--blue);border-color:var(--blue);font-weight:750}
+#categories {
+  display:flex;overflow-x:auto;gap:10px;padding:4px 0;margin:14px 0 18px;
+}
+#categories button {
+  flex:1 0 auto;min-width:105px;min-height:clamp(48px,3.6vh,68px);
+  padding:0 18px;white-space:nowrap;font-size:clamp(16px,1.95vw,21px);
+  border-radius:9px;color:#344b68;
+}
+#categories [aria-pressed=true] {background:var(--blue);border-color:var(--blue);color:white}
+#categories button:focus-visible {outline:3px solid #42bdce;outline-offset:-4px}
 .tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.15vh,22px)}
 .kiosk .tile {
   display:flex;flex-direction:column;position:relative;overflow:hidden;padding:0;
   text-align:left;border-radius:12px;border-color:#dce3eb;
 }
 .tile img,.tile .placeholder {
-  width:100%;aspect-ratio:1.15;object-fit:contain;background:white;
-  display:grid;place-items:center;padding:10px;
+  width:100%;aspect-ratio:1.48;object-fit:contain;background:white;
+  display:grid;place-items:center;padding:clamp(10px,1.7vw,22px);
 }
 .tile-info {
   display:flex;flex-direction:column;flex:1;gap:10px;width:100%;
   padding:15px 16px 18px;border-top:1px solid #edf1f5;
-  font-size:17px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;
+  font-size:clamp(17px,1.85vw,20px);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;
 }
 .tile-info b {font-weight:600}
-.tile-info strong {margin-top:auto;padding-right:38px;color:var(--navy);font-size:19px}
+.tile-info strong {margin-top:auto;padding-right:38px;color:var(--blue);font-size:clamp(19px,2.15vw,23px)}
 .plus {
   position:absolute;bottom:13px;right:13px;display:grid;place-items:center;
   background:#eaf1fc;color:var(--blue);border-radius:50%;width:35px;height:35px;font-size:22px;
