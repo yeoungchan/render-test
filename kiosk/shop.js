@@ -30,6 +30,7 @@ function change(id, delta) {
   if (qty > 0) cart.set(id, qty);
   else cart.delete(id);
   renderCart();
+  if (!cart.size) showMenu();
 }
 function drawMenu() {
   const groupOf = p => p.category?.trim() || '기타';
@@ -47,7 +48,6 @@ function drawMenu() {
     return tab;
   }));
   const visible = catalog.filter(p => !currentCategory || groupOf(p) === currentCategory);
-  el('menuTitle').textContent = currentCategory || '전체 메뉴';
   el('products').replaceChildren(...visible.map(p => {
     const button = element('button', undefined, 'tile');
     button.dataset.id = p.id;
@@ -60,7 +60,6 @@ function drawMenu() {
     button.onclick = () => change(p.id, 1);
     return button;
   }));
-  el('menuCount').textContent = visible.length + '개';
   el('emptyMenu').hidden = catalog.length > 0;
   el('emptyMenu').textContent = '등록된 메뉴가 없습니다.';
 }
@@ -109,18 +108,24 @@ function renderCart() {
     tile.disabled = qty === 99;
   }
   if (focusKey) el('lines').querySelector('[data-step="'+focusKey+'"]')?.focus();
-  el('empty').hidden = count > 0;
+  el('reset').disabled = el('openCart').disabled = !count;
   el('checkout').disabled = !count;
   el('count').textContent = count + '개';
   el('total').textContent = el('amount').textContent = won(total);
-  el('openCart').textContent = '담은 메뉴 ' + count + '개 보기 · ' + won(total);
 }
-function showMenu() {
-  el('payment').hidden = true;
-  el('ordering').hidden = false;
-  el('ordering').classList.remove('cart-open');
-  el('menuTitle').focus();
+function showStep(step) {
+  document.querySelectorAll('.steps li').forEach((item, index) => {
+    if (index === step) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+  el('ordering').hidden = step === 2;
+  el('payment').hidden = step !== 2;
+  for (const id of ['menu','reset','openCart']) el(id).hidden = step !== 0;
+  for (const id of ['basket','closeCart','checkout']) el(id).hidden = step !== 1;
+  window.scrollTo(0, 0);
+  el(['menuTitle','basketTitle','payTitle'][step]).focus({preventScroll:true});
 }
+function showMenu() { showStep(0); }
 async function refresh() {
   if (loading) return loading;
   loading = (async () => {
@@ -151,24 +156,25 @@ async function refresh() {
   })();
   try {return await loading;} finally {loading = null;}
 }
-el('openCart').onclick = () => {el('ordering').classList.add('cart-open');el('basketTitle').focus();};
+el('openCart').onclick = () => showStep(1);
+el('reset').onclick = () => {
+  cart.clear();
+  currentCategory = '';
+  drawMenu();
+  renderCart();
+  showMenu();
+};
 el('closeCart').onclick = showMenu;
 el('checkout').onclick = async () => {
   el('notice').textContent = '';
-  if (!await refresh() || !cart.size) return;
-  el('ordering').hidden = true;
-  el('payment').hidden = false;
+  if (!await refresh() || !cart.size || el('basket').hidden) return;
   el('reader').hidden = true;
   el('orderDetails').open = false;
   el('terminalStatus').textContent = '결제 대기';
   el('readCard').hidden = false;
-  el('payTitle').focus();
+  showStep(2);
 };
-el('back').onclick = () => {
-  showMenu();
-  el('ordering').classList.add('cart-open');
-  el('basketTitle').focus();
-};
+el('back').onclick = () => showStep(1);
 el('readCard').onclick = async () => {
   if (!await refresh() || el('payment').hidden) return;
   el('reader').hidden = false;

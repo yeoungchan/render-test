@@ -1,17 +1,30 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SwipePay · 스마트 오더</title><meta name="theme-color" content="#102b50"><link rel="manifest" href="/kiosk/app.webmanifest"><link rel="stylesheet" href="/kiosk/style.css"></head>
-<body class="table-order">
+<body class="kiosk">
 <header><div><strong class="brand"><i aria-hidden="true"></i>SwipePay</strong><span>스마트 오더</span><button id="fullscreen" hidden>화면 확대</button></div></header>
 <main>
+<ol class="steps" aria-label="주문 단계">
+  <li aria-current="step">상품 선택</li><li>주문 확인</li><li>카드 결제</li>
+</ol>
 <section id="ordering" class="workspace">
   <section id="menu" aria-labelledby="menuTitle">
+    <h1 id="menuTitle" tabindex="-1">상품을 선택해 주세요</h1>
     <nav id="categories" aria-label="메뉴 분류"></nav>
-    <div class="section-head"><h1 id="menuTitle" tabindex="-1">전체 메뉴</h1><span id="menuCount"></span></div>
     <div id="products" class="tiles"></div><p id="emptyMenu">메뉴를 불러오는 중입니다.</p>
   </section>
-  <aside id="basket" aria-labelledby="basketTitle"><div class="section-head"><h2 id="basketTitle" tabindex="-1">담은 메뉴</h2><button class="close-cart" id="closeCart">닫기</button></div><div id="lines"></div><p class="empty" id="empty">메뉴 사진을 눌러 담아 주세요.</p>
-  <footer><div class="total-line"><span>주문 금액 <small id="count"></small></span><b id="total">0원</b></div><button id="checkout" class="action" disabled>결제하기</button></footer></aside>
-  <button class="mobile-cart action" id="openCart">담은 메뉴 보기 · 0원</button>
+  <section id="basket" aria-labelledby="basketTitle" hidden>
+    <h1 id="basketTitle" tabindex="-1">주문을 확인해 주세요</h1>
+    <div id="lines"></div>
+  </section>
+  <footer>
+    <div class="total-line" aria-live="polite"><span>선택 상품 <b id="count">0개</b></span><strong id="total">0원</strong></div>
+    <div class="actions">
+      <button id="reset" disabled>전체 취소</button>
+      <button id="openCart" class="action" disabled>주문 확인</button>
+      <button id="closeCart" hidden>추가 담기</button>
+      <button id="checkout" class="action" hidden>결제하기</button>
+    </div>
+  </footer>
 </section>
 <section id="payment" hidden>
   <article class="terminal" aria-labelledby="payTitle">
