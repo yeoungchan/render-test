@@ -66,7 +66,7 @@ function drawMenu() {
 function renderCart() {
   const active = document.activeElement;
   const focusKey = active?.dataset.step;
-  const lines = [], receipt = [];
+  const lines = [], receipt = [], quickItems = [];
   let count = 0, total = 0;
   for (const p of catalog) {
     const qty = cart.get(p.id);
@@ -95,11 +95,19 @@ function renderCart() {
     }
     row.append(top, controls);
     lines.push(row);
+    const quickItem = element('button', p.name + ' × ' + qty);
+    quickItem.onclick = () => {
+      showStep(1);
+      row.scrollIntoView({block:'center'});
+    };
+    quickItems.push(quickItem);
     const line = element('div', undefined, 'receipt-line');
     line.append(element('span', p.name + ' × ' + qty), element('b', won(subtotal)));
     receipt.push(line);
   }
   el('lines').replaceChildren(...lines);
+  el('quickCart').replaceChildren(...quickItems);
+  el('quickCart').hidden = !count || el('menu').hidden;
   el('receipt').replaceChildren(...receipt);
   for (const tile of el('products').children) {
     const qty = cart.get(tile.dataset.id) || 0;
@@ -114,6 +122,7 @@ function renderCart() {
   el('total').textContent = el('amount').textContent = won(total);
 }
 function showStep(step) {
+  el('quickCart').hidden = step !== 0 || !cart.size;
   document.querySelectorAll('.steps li').forEach((item, index) => {
     if (index === step) item.setAttribute('aria-current', 'step');
     else item.removeAttribute('aria-current');
