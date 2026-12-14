@@ -2,7 +2,16 @@
 .brand i{display:inline-block;width:29px;height:21px;border:2px solid #76e6ed;border-radius:5px;transform:rotate(-10deg);background:linear-gradient(to bottom,transparent 20%,#76e6ed 20% 37%,transparent 37%)}
 .kiosk{--navy:#102b50;--blue:#2359bf;--teal:#087789;background:#f5f7fb;color:var(--navy);font:17px/1.45 system-ui,"Malgun Gothic",sans-serif;letter-spacing:-.025em}
 .kiosk header{background:var(--navy);border:0;color:white}
-.kiosk header div,.kiosk main,.kiosk footer{width:min(100%,1000px);margin:auto;padding-inline:clamp(14px,4vw,42px)}
+html:has(body.kiosk){background:#dce3eb}
+body.kiosk{
+  --panel-width:min(100%,max(390px,56.25vh));
+  width:var(--panel-width);
+  min-height:100vh;
+  margin:0 auto;
+}
+.kiosk header div,.kiosk main,.kiosk footer{width:100%;margin:auto;padding-inline:clamp(14px,2.25vh,42px)}
+.kiosk footer{width:var(--panel-width)}
+@media (orientation:portrait){body.kiosk{--panel-width:100%}}
 .kiosk header div{display:flex;gap:14px;height:64px}
 .kiosk .brand{display:flex;gap:10px;align-items:center;font:750 25px system-ui;letter-spacing:-1.5px;margin-right:auto}
 .kiosk header span{color:white;font-size:15px}
@@ -20,13 +29,13 @@
 #categories {display:flex;overflow:auto;gap:10px;border-bottom:1px solid #cdd8e5;margin-bottom:22px}
 #categories button {flex:none;padding:0 20px;min-height:54px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#54657b;font-size:16px}
 #categories [aria-pressed=true] {color:var(--blue);border-color:var(--blue);font-weight:750}
-.tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.15vh,22px)}
 .kiosk .tile {
   display:flex;flex-direction:column;position:relative;overflow:hidden;padding:0;
   text-align:left;border-radius:12px;border-color:#dce3eb;
 }
 .tile img,.tile .placeholder {
-  width:100%;aspect-ratio:1.25;object-fit:contain;background:white;
+  width:100%;aspect-ratio:1.15;object-fit:contain;background:white;
   display:grid;place-items:center;padding:10px;
 }
 .tile-info {
@@ -44,11 +53,7 @@
 .chosen .plus {background:var(--blue);color:white;font-size:16px}
 #quickCart {display:flex;gap:8px;overflow:auto;margin-bottom:10px}
 #quickCart button {flex:none;max-width:90%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 14px;font-size:15px;background:#f3f6fa;border-color:#e1e7ef}
-@media (orientation:portrait), (max-width:760px) {
-  .tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,22px)}
-  .tile img,.tile .placeholder {aspect-ratio:1.15}
-}
-@media (max-width:520px) {
+@media (max-width:520px), (orientation:landscape) and (max-height:925px) {
   .tile-info {padding:10px;font-size:15px}
   .tile-info strong {font-size:16px;padding-right:26px}
   .plus {width:26px;height:26px;bottom:9px;right:7px;font-size:18px}
@@ -65,7 +70,7 @@
 .receipt-line{padding:12px 0;border-bottom:1px solid #dde3eb}
 .kiosk .terminal-title h1{font-size:23px;margin:0}
 .kiosk .terminal-actions .action{background:var(--teal)}
-@media(max-width:620px){
+@media(max-width:620px), (orientation:landscape) and (max-height:1100px){
   .kiosk header div{gap:6px;height:56px}.kiosk header span{font-size:13px}.kiosk .brand{font-size:20px;gap:5px}
   .steps{margin-bottom:22px}.steps li{padding:12px 0}
   .actions button{font-size:17px}.basket-top{flex-wrap:wrap}.controls button{width:44px}
